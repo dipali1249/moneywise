@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MoneyWise — Pocket Money &amp; Savings Tracker</title>
+<meta name="description" content="MoneyWise helps students record pocket money and expenses, see where the money goes, and reach a savings goal by a target date.">
+<meta name="theme-color" content="#0f766e">
+<link rel="stylesheet" href="styles.css?v=1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230f766e'/><text x='50' y='72' font-size='62' font-family='system-ui' text-anchor='middle' fill='white'>₹</text></svg>">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">₹</span>
+    <div>
+      <h1>MoneyWise</h1>
+      <p>Pocket money &amp; savings tracker</p>
+    </div>
+  </div>
+  <div class="balance-chip" aria-live="polite">
+    <span class="chip-label">Balance</span>
+    <strong id="chipBalance">₹0</strong>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="stats" aria-label="Totals">
+    <div class="stat stat-in">
+      <span class="stat-label">Money received</span>
+      <strong id="statIn">₹0</strong>
+      <span class="stat-note" id="statInNote">&nbsp;</span>
+    </div>
+    <div class="stat stat-out">
+      <span class="stat-label">Money spent</span>
+      <strong id="statOut">₹0</strong>
+      <span class="stat-note" id="statOutNote">&nbsp;</span>
+    </div>
+    <div class="stat stat-bal">
+      <span class="stat-label">Current balance</span>
+      <strong id="statBal">₹0</strong>
+      <span class="stat-note" id="statBalNote">&nbsp;</span>
+    </div>
+  </section>
+
+  <div class="layout">
+
+    <!-- ============ GOAL + PROGRESS ============ -->
+    <section class="card area-goal" id="goalCard" aria-labelledby="goalTitle">
+      <div class="card-head">
+        <h2 id="goalTitle">Savings goal</h2>
+        <button type="button" class="link-btn" id="editGoalBtn">Change</button>
+      </div>
+
+      <div class="goal-summary">
+        <div>
+          <span class="big" id="goalSaved">₹0</span>
+          <span class="muted" id="goalOf">of ₹0 target</span>
+        </div>
+        <span class="pill" id="goalPctPill">0%</span>
+      </div>
+
+      <div class="progress" role="progressbar" aria-labelledby="goalTitle" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
+        <span class="progress-fill" id="progressFill" style="width:0%"></span>
+      </div>
+
+      <p class="goal-meta" id="goalMeta">Set a target amount and a date to start tracking.</p>
+
+      <form id="goalForm" class="goal-form" novalidate hidden>
+        <div class="field">
+          <label for="goalTarget">Target amount (₹)</label>
+          <input id="goalTarget" name="goalTarget" type="number" inputmode="decimal" min="1" step="1" placeholder="2000">
+        </div>
+        <div class="field">
+          <label for="goalDate">Target date</label>
+          <input id="goalDate" name="goalDate" type="date">
+        </div>
+        <div class="field">
+          <label for="budget">Monthly spending budget (₹) <span class="muted">optional</span></label>
+          <input id="budget" name="budget" type="number" inputmode="decimal" min="0" step="1" placeholder="1500">
+        </div>
+        <p class="form-error" id="goalError" role="alert" hidden></p>
+        <div class="row">
+          <button type="submit" class="btn primary">Save goal</button>
+          <button type="button" class="btn ghost" id="cancelGoalBtn">Cancel</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ============ ALERTS ============ -->
+    <section class="card area-alerts" aria-labelledby="alertsTitle">
+      <div class="card-head">
+        <h2 id="alertsTitle">Smart alerts</h2>
+        <span class="badge-soft">Updates as you add entries</span>
+      </div>
+      <ul class="alerts" id="alerts" aria-live="polite"></ul>
+    </section>
+
+    <!-- ============ CHART ============ -->
+    <section class="card area-chart" aria-labelledby="chartTitle">
+      <div class="card-head">
+        <h2 id="chartTitle">Spending by category</h2>
+        <span class="badge-soft" id="chartTotal">₹0 spent</span>
+      </div>
+      <div id="chart" class="chart"></div>
+      <p class="empty" id="chartEmpty" hidden>No expenses recorded yet. Add one and the chart will appear here.</p>
+    </section>
+
+    <!-- ============ COACH TIPS ============ -->
+    <section class="card area-tips" aria-labelledby="tipsTitle">
+      <div class="card-head">
+        <h2 id="tipsTitle">Money coach</h2>
+        <span class="badge-soft">Rule-based tips</span>
+      </div>
+      <ul class="tips" id="tips"></ul>
+    </section>
+
+    <!-- ============ ADD / EDIT ENTRY ============ -->
+    <section class="card area-form" aria-labelledby="formTitle">
+      <div class="card-head">
+        <h2 id="formTitle">Add an entry</h2>
+        <span class="badge-soft" id="formMode">New</span>
+      </div>
+
+      <form id="entryForm" novalidate>
+        <input type="hidden" id="entryId" name="entryId" value="">
+
+        <div class="field">
+          <label for="date">Date</label>
+          <input id="date" name="date" type="date" required>
+          <p class="hint">Today or earlier — future dates are not allowed.</p>
+        </div>
+
+        <div class="field">
+          <span class="label">Money in or out</span>
+          <div class="segmented" role="radiogroup" aria-label="Money in or out">
+            <label class="seg">
+              <input type="radio" name="type" value="in">
+              <span>Received</span>
+            </label>
+            <label class="seg">
+              <input type="radio" name="type" value="out" checked>
+              <span>Spent</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="category">Category</label>
+          <select id="category" name="category" required></select>
+        </div>
+
+        <div class="field">
+          <label for="amount">Amount (₹)</label>
+          <input id="amount" name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="150" required>
+          <p class="hint">A positive amount, e.g. 150 or 99.50.</p>
+        </div>
+
+        <div class="field">
+          <label for="note">Note <span class="muted">optional</span></label>
+          <input id="note" name="note" type="text" maxlength="60" placeholder="Canteen lunch with friends">
+        </div>
+
+        <p class="form-error" id="entryError" role="alert" hidden></p>
+
+        <div class="row">
+          <button type="submit" class="btn primary" id="submitBtn">Add entry</button>
+          <button type="button" class="btn ghost" id="cancelEditBtn" hidden>Cancel edit</button>
+        </div>
+      </form>
+
+      <div class="demo-row">
+        <button type="button" class="link-btn" id="demoBtn">Load sample data</button>
+        <span class="muted">Fictional entries for testing</span>
+      </div>
+    </section>
+
+    <!-- ============ HISTORY ============ -->
+    <section class="card area-history" aria-labelledby="historyTitle">
+      <div class="card-head">
+        <h2 id="historyTitle">History</h2>
+        <span class="badge-soft" id="historyCount">0 records</span>
+      </div>
+
+      <div class="filters">
+        <div class="field compact">
+          <label for="filterCategory">Category</label>
+          <select id="filterCategory"><option value="">All categories</option></select>
+        </div>
+        <div class="field compact">
+          <label for="filterFrom">From</label>
+          <input id="filterFrom" type="date">
+        </div>
+        <div class="field compact">
+          <label for="filterTo">To</label>
+          <input id="filterTo" type="date">
+        </div>
+        <div class="field compact grow">
+          <label for="filterSearch">Search</label>
+          <input id="filterSearch" type="search" placeholder="Note or category">
+        </div>
+        <button type="button" class="btn ghost small" id="clearFilters">Clear</button>
+      </div>
+
+      <p class="filter-summary" id="filterSummary"></p>
+
+      <ul class="records" id="records"></ul>
+      <p class="empty" id="recordsEmpty" hidden>No records yet. Add your first entry above.</p>
+
+      <div class="data-tools">
+        <button type="button" class="btn ghost small" id="exportBtn">Export backup</button>
+        <label class="btn ghost small" for="importFile">Import backup</label>
+        <input id="importFile" type="file" accept="application/json,.json" hidden>
+        <button type="button" class="btn ghost small danger" id="resetBtn">Delete all data</button>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<footer class="foot">
+  <p>Data is saved in this browser only (localStorage). No account, no server. Use sample data only.</p>
+  <p class="stamp">MoneyWise v1.0.0 · build 11 Dec 2026, 23:44 IST</p>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="app.js?v=1"></script>
+</body>
+</html>
