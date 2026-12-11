@@ -42,6 +42,11 @@ There are no secrets, keys or environment variables anywhere in this project.
 | --- | --- |
 | ![Phone view](screenshots/phone-top.png) | ![Desktop view](screenshots/desktop.png) |
 
+The bottom half of the app is split into three tabs — **Add entry**, **Money coach** and
+**History** — so the dashboard stays at the top and only one section is open at a time.
+
+![Money coach tab](screenshots/phone-coach.png)
+
 Full-length captures: [`screenshots/phone-full.png`](screenshots/phone-full.png),
 [`screenshots/tablet-full.png`](screenshots/tablet-full.png).
 
@@ -111,7 +116,10 @@ moneywise/
   Indian grouping format (`₹1,80,000` style) through `Intl.NumberFormat('en-IN')`.
 - **Dates.** Stored as `YYYY-MM-DD` and compared as whole UTC days, so the "days left" and
   "days since" figures never drift by timezone or daylight saving.
-- **Responsive.** One column on a phone, three stat cards plus a two-column layout from 960 px.
+- **Layout.** The dashboard (totals, goal, alerts, chart) is always visible; the form, the coach
+  tips and the record list live in three tabs below it. On a phone the tabs sit side by side and
+  the form is one field per row; from 960 px the dashboard becomes two columns, the entry form
+  uses two fields per row, and the tab bar stays a compact segmented control.
   Tap targets are at least 44 px, and the layout has no horizontal scroll at 360 px.
 
 ---
@@ -119,10 +127,13 @@ moneywise/
 ## Using the app
 
 1. Open the app — it starts empty.
-2. Set the goal (target amount + date) with **Change** in the *Savings goal* card.
+2. Set the goal (target amount + date) with **Set goal** in the *Savings goal* card.
 3. Add money received (pocket money, gift) and money spent (snacks, travel) with **Add entry**.
 4. Watch the totals, chart, progress bar and alerts update after every add, edit or delete.
-5. Press **Load sample data** to see the app with fictional entries (₹1,800 received, ₹1,119
+5. Switch tabs: **Money coach** for tips built from your numbers, **History** for every record
+   with filters, edit and delete. Tapping **Edit** in History jumps back to the Add entry tab
+   with that record loaded.
+6. Press **Load sample data** to see the app with fictional entries (₹1,800 received, ₹1,119
    spent, a ₹2,000 goal 20 days away). **Delete all data** removes everything.
 
 Only fictional data should be entered — this is a demo app, not a place for real personal or

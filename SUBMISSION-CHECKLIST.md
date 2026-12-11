@@ -24,7 +24,7 @@ Do not put passwords, API keys or tokens in the repository. This app has none.
 | **F1** Add an entry | `index.html` (entry form) · `app.js:523` `validateEntry` · `app.js:554` `handleEntrySubmit` | Try a blank amount, `-50`, a future date or a missing category — each is refused with a message and the bad field is highlighted |
 | **F2** Saved history | `app.js:93` `load` · `app.js:132` `save` · `app.js:444` `renderHistory` | Add an entry, refresh the page (F5 or Ctrl+R) — it is still there. Newest first |
 | **F3** Edit and delete | `app.js:601` `startEdit` · `app.js:623` `deleteEntry` | Edit an amount and watch every total, the chart, the bar and the alerts move at once; delete and watch them move back |
-| **F4** Filter or search | `app.js:426` `filteredEntries` · `app.js:685` `applyFilters` | Pick a category, set a date range, or type in Search; the count and totals line updates |
+| **F4** Filter or search | `app.js:426` `filteredEntries` · `app.js:685` `applyFilters` | Open the **History** tab, then pick a category, set a date range, or type in Search; the count and totals line updates |
 | **F5** Goal and dashboard | `app.js:232` `renderGoal` · `app.js:349` `renderChart` · goal form in `index.html` | Three totals, a category chart, a progress bar with % and "₹X to go" |
 | **F6** Smart alerts | `app.js:269` `renderAlerts` | "Save ₹66 a day to reach ₹2,000 in 20 days." and "Books & stationery is 40% of your spending." — both change when the data changes; the first one uses dates |
 
@@ -62,8 +62,8 @@ phone:
 3. Add a valid *Spent* entry of ₹100 → balance drops by ₹100, chart shows the category.
 4. Refresh → the entry is still listed.
 5. **Edit** it to ₹200 → totals and chart update. **Delete** it → they revert.
-6. Filter by category and by a date range → the list shrinks; **Clear** → it returns.
-7. Set a goal (₹2,000 by a date 20 days ahead) → progress bar and "Save ₹X a day" alert appear.
+6. Open the **History** tab, filter by category and by a date range → the list shrinks; **Clear** → it returns. Then tap **Edit** on a record → the app jumps to the **Add entry** tab with that record loaded.
+7. Tap **Set goal** and set a goal (₹2,000 by a date 20 days ahead) → progress bar and "Save ₹X a day" alert appear.
 8. Add a large expense → the alert text changes.
 9. On the phone: nothing scrolls sideways, buttons are easy to tap, the form is usable with the keyboard open.
 10. Open the video link and the repository link in incognito too — both must work without your account.

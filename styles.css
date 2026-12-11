@@ -137,7 +137,8 @@ h2 { font-size: 1rem; }
 .stat-bal strong { color: var(--brand-dark); }
 @media (prefers-color-scheme: dark) { .stat-bal strong { color: var(--brand); } }
 
-.layout { display: grid; gap: 14px; }
+/* dashboard: goal + alerts + chart */
+.dash { display: grid; gap: 14px; }
 
 .card {
   background: var(--surface);
@@ -416,6 +417,63 @@ input.invalid, select.invalid { border-color: var(--out); background: var(--out-
 
 .data-tools { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); }
 
+/* ---------- tabs ---------- */
+.tabs-wrap { display: grid; gap: 12px; }
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px;
+  box-shadow: var(--shadow);
+}
+
+.tab {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 9px 6px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: .86rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tab:hover { color: var(--ink); }
+.tab.is-active { background: var(--brand); color: #fff; }
+
+.tab-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: .7rem;
+  font-weight: 700;
+}
+.tab.is-active .tab-count { background: rgba(255, 255, 255, .22); border-color: transparent; color: #fff; }
+
+.panel { padding: 16px; }
+.panel:focus { outline: none; }
+.panel:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.panel-note { margin: 12px 0 0; font-size: .75rem; color: var(--muted); }
+
 /* ---------- footer + toast ---------- */
 .foot { max-width: 1120px; margin: 0 auto; padding: 6px 16px 26px; color: var(--muted); font-size: .74rem; text-align: center; }
 .foot p { margin: 4px 0; }
@@ -454,28 +512,39 @@ input.invalid, select.invalid { border-color: var(--out); background: var(--out-
 @media (min-width: 960px) {
   .topbar { padding: 16px 28px; }
   .wrap { padding: 22px 24px 40px; }
-  .layout {
-    grid-template-columns: 360px 1fr;
+  .dash {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
-      "form goal"
-      "form alerts"
-      "form chart"
-      "form tips"
-      "history history";
+      "goal alerts"
+      "chart chart";
     align-items: start;
   }
-  .area-form { grid-area: form; }
-  .area-goal { grid-area: goal; }
-  .area-alerts { grid-area: alerts; }
-  .area-chart { grid-area: chart; }
-  .area-tips { grid-area: tips; }
-  .area-history { grid-area: history; }
+  .d-goal { grid-area: goal; }
+  .d-alerts { grid-area: alerts; }
+  .d-chart { grid-area: chart; }
   .card { padding: 18px; }
+  .panel { padding: 20px; }
+  .tabs { max-width: 620px; }
   .stat strong { font-size: 1.6rem; }
   .big { font-size: 1.8rem; }
   .filters { grid-template-columns: 1fr 1fr 1fr 1.4fr auto; align-items: end; }
   .field.compact.grow { grid-column: auto; }
   .chart { grid-template-columns: 1fr 1fr; column-gap: 18px; }
+}
+
+@media (min-width: 760px) {
+  /* the entry form uses the extra width: two fields per row */
+  #entryForm {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 18px;
+    align-items: start;
+  }
+  #entryForm .field { margin-bottom: 14px; }
+  #entryForm .note-field,
+  #entryForm .form-error,
+  #entryForm .row { grid-column: 1 / -1; }
+  #entryForm .row { margin-top: 4px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

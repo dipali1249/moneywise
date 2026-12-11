@@ -6,7 +6,7 @@
 <title>MoneyWise — Pocket Money &amp; Savings Tracker</title>
 <meta name="description" content="MoneyWise helps students record pocket money and expenses, see where the money goes, and reach a savings goal by a target date.">
 <meta name="theme-color" content="#0f766e">
-<link rel="stylesheet" href="styles.css?v=1">
+<link rel="stylesheet" href="styles.css?v=2">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230f766e'/><text x='50' y='72' font-size='62' font-family='system-ui' text-anchor='middle' fill='white'>₹</text></svg>">
 </head>
 <body>
@@ -45,13 +45,13 @@
     </div>
   </section>
 
-  <div class="layout">
+  <!-- ============ DASHBOARD: GOAL, ALERTS, CHART ============ -->
+  <div class="dash">
 
-    <!-- ============ GOAL + PROGRESS ============ -->
-    <section class="card area-goal" id="goalCard" aria-labelledby="goalTitle">
+    <section class="card d-goal" id="goalCard" aria-labelledby="goalTitle">
       <div class="card-head">
         <h2 id="goalTitle">Savings goal</h2>
-        <button type="button" class="link-btn" id="editGoalBtn">Change</button>
+        <button type="button" class="link-btn" id="editGoalBtn" aria-expanded="false" aria-controls="goalForm">Set goal</button>
       </div>
 
       <div class="goal-summary">
@@ -89,8 +89,7 @@
       </form>
     </section>
 
-    <!-- ============ ALERTS ============ -->
-    <section class="card area-alerts" aria-labelledby="alertsTitle">
+    <section class="card d-alerts" aria-labelledby="alertsTitle">
       <div class="card-head">
         <h2 id="alertsTitle">Smart alerts</h2>
         <span class="badge-soft">Updates as you add entries</span>
@@ -98,8 +97,7 @@
       <ul class="alerts" id="alerts" aria-live="polite"></ul>
     </section>
 
-    <!-- ============ CHART ============ -->
-    <section class="card area-chart" aria-labelledby="chartTitle">
+    <section class="card d-chart" aria-labelledby="chartTitle">
       <div class="card-head">
         <h2 id="chartTitle">Spending by category</h2>
         <span class="badge-soft" id="chartTotal">₹0 spent</span>
@@ -108,17 +106,26 @@
       <p class="empty" id="chartEmpty" hidden>No expenses recorded yet. Add one and the chart will appear here.</p>
     </section>
 
-    <!-- ============ COACH TIPS ============ -->
-    <section class="card area-tips" aria-labelledby="tipsTitle">
-      <div class="card-head">
-        <h2 id="tipsTitle">Money coach</h2>
-        <span class="badge-soft">Rule-based tips</span>
-      </div>
-      <ul class="tips" id="tips"></ul>
-    </section>
+  </div>
 
-    <!-- ============ ADD / EDIT ENTRY ============ -->
-    <section class="card area-form" aria-labelledby="formTitle">
+  <!-- ============ TABS: ENTRY / MONEY COACH / HISTORY ============ -->
+  <section class="tabs-wrap" aria-label="Entry, coach and history">
+
+    <div class="tabs" role="tablist" aria-label="Add entry, money coach and history">
+      <button type="button" class="tab is-active" id="tab-entry" role="tab" aria-controls="panel-entry" aria-selected="true" tabindex="0">
+        Add entry
+      </button>
+      <button type="button" class="tab" id="tab-coach" role="tab" aria-controls="panel-coach" aria-selected="false" tabindex="-1">
+        Money coach
+      </button>
+      <button type="button" class="tab" id="tab-history" role="tab" aria-controls="panel-history" aria-selected="false" tabindex="-1">
+        History
+        <span class="tab-count" id="tabHistoryCount">0</span>
+      </button>
+    </div>
+
+    <!-- ---------- panel: entry ---------- -->
+    <div class="card panel" id="panel-entry" role="tabpanel" aria-labelledby="tab-entry" tabindex="0">
       <div class="card-head">
         <h2 id="formTitle">Add an entry</h2>
         <span class="badge-soft" id="formMode">New</span>
@@ -158,7 +165,7 @@
           <p class="hint">A positive amount, e.g. 150 or 99.50.</p>
         </div>
 
-        <div class="field">
+        <div class="field note-field">
           <label for="note">Note <span class="muted">optional</span></label>
           <input id="note" name="note" type="text" maxlength="60" placeholder="Canteen lunch with friends">
         </div>
@@ -175,12 +182,22 @@
         <button type="button" class="link-btn" id="demoBtn">Load sample data</button>
         <span class="muted">Fictional entries for testing</span>
       </div>
-    </section>
+    </div>
 
-    <!-- ============ HISTORY ============ -->
-    <section class="card area-history" aria-labelledby="historyTitle">
+    <!-- ---------- panel: money coach ---------- -->
+    <div class="card panel" id="panel-coach" role="tabpanel" aria-labelledby="tab-coach" tabindex="0" hidden>
       <div class="card-head">
-        <h2 id="historyTitle">History</h2>
+        <h2 id="tipsTitle">Money coach</h2>
+        <span class="badge-soft">Rule-based tips</span>
+      </div>
+      <ul class="tips" id="tips"></ul>
+      <p class="panel-note">These tips are simple rules over your own entries — no AI service is used.</p>
+    </div>
+
+    <!-- ---------- panel: history ---------- -->
+    <div class="card panel" id="panel-history" role="tabpanel" aria-labelledby="tab-history" tabindex="0" hidden>
+      <div class="card-head">
+        <h2 id="historyTitle">All records</h2>
         <span class="badge-soft" id="historyCount">0 records</span>
       </div>
 
@@ -207,7 +224,7 @@
       <p class="filter-summary" id="filterSummary"></p>
 
       <ul class="records" id="records"></ul>
-      <p class="empty" id="recordsEmpty" hidden>No records yet. Add your first entry above.</p>
+      <p class="empty" id="recordsEmpty" hidden>No records yet. Add your first entry in the Add entry tab.</p>
 
       <div class="data-tools">
         <button type="button" class="btn ghost small" id="exportBtn">Export backup</button>
@@ -215,18 +232,18 @@
         <input id="importFile" type="file" accept="application/json,.json" hidden>
         <button type="button" class="btn ghost small danger" id="resetBtn">Delete all data</button>
       </div>
-    </section>
+    </div>
 
-  </div>
+  </section>
 </main>
 
 <footer class="foot">
   <p>Data is saved in this browser only (localStorage). No account, no server. Use sample data only.</p>
-  <p class="stamp">MoneyWise v1.0.0 · build 11 Dec 2026, 23:44 IST</p>
+  <p class="stamp">MoneyWise v1.1.0 · build 12 Dec 2026, 00:27 IST</p>
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="app.js?v=1"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

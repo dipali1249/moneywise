@@ -4,7 +4,7 @@
 'use strict';
 
 var STORAGE_KEY = 'moneywise.v1';
-var BUILD = 'v1.0.0 · 11 Dec 2026, 23:44 IST';
+var BUILD = 'v1.1.0 · 12 Dec 2026, 00:27 IST';
 var MAX_AMOUNT = 10000000; // ₹1,00,00,000
 
 var CATEGORIES = {
@@ -448,6 +448,7 @@ function renderHistory() {
   var emptyEl = $('#recordsEmpty');
 
   $('#historyCount').textContent = plural(total, 'record');
+  $('#tabHistoryCount').textContent = String(total);
   emptyEl.hidden = list.length > 0;
   emptyEl.textContent = total === 0
     ? 'No records yet. Add your first entry above.'
@@ -493,6 +494,29 @@ function fillCategorySelect(select, type, keepFirst) {
 function currentType() {
   var checked = document.querySelector('input[name="type"]:checked');
   return checked ? checked.value : 'out';
+}
+
+/* ---------------- tabs ---------------- */
+
+var TABS = ['entry', 'coach', 'history'];
+var currentTab = 'entry';
+
+function setTab(name, focusPanel) {
+  if (TABS.indexOf(name) === -1) name = 'entry';
+  currentTab = name;
+  TABS.forEach(function (t) {
+    var btn = $('#tab-' + t);
+    var panel = $('#panel-' + t);
+    var on = t === name;
+    btn.classList.toggle('is-active', on);
+    btn.setAttribute('aria-selected', on ? 'true' : 'false');
+    btn.setAttribute('tabindex', on ? '0' : '-1');
+    panel.hidden = !on;
+  });
+  if (focusPanel) {
+    var p = $('#panel-' + name);
+    if (p) p.focus({ preventScroll: true });
+  }
 }
 
 /* ---------------- entry form ---------------- */
@@ -614,9 +638,8 @@ function startEdit(id) {
   $('#formTitle').textContent = 'Edit entry';
   $('#cancelEditBtn').hidden = false;
   showError('');
-  if (window.matchMedia('(max-width: 959px)').matches) {
-    $('#formTitle').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
+  setTab('entry');
+  $('#formTitle').scrollIntoView({ behavior: 'smooth', block: 'start' });
   $('#date').focus();
 }
 
@@ -644,13 +667,15 @@ function openGoalForm() {
   $('#budget').value = state.budget || '';
   $('#goalError').hidden = true;
   $('#editGoalBtn').textContent = 'Close';
+  $('#editGoalBtn').setAttribute('aria-expanded', 'true');
   $('#goalTarget').focus();
 }
 
 function closeGoalForm() {
   editingGoal = false;
   $('#goalForm').hidden = true;
-  $('#editGoalBtn').textContent = 'Change';
+  $('#editGoalBtn').textContent = 'Set goal';
+  $('#editGoalBtn').setAttribute('aria-expanded', 'false');
   $('#goalError').hidden = true;
 }
 
@@ -805,6 +830,24 @@ function init() {
 
   $('#cancelEditBtn').addEventListener('click', function () { resetForm(); });
 
+  TABS.forEach(function (t) {
+    var btn = $('#tab-' + t);
+    btn.addEventListener('click', function () { setTab(t); });
+    btn.addEventListener('keydown', function (ev) {
+      var i = TABS.indexOf(t);
+      var next = null;
+      if (ev.key === 'ArrowRight') next = TABS[(i + 1) % TABS.length];
+      else if (ev.key === 'ArrowLeft') next = TABS[(i - 1 + TABS.length) % TABS.length];
+      else if (ev.key === 'Home') next = TABS[0];
+      else if (ev.key === 'End') next = TABS[TABS.length - 1];
+      if (next) {
+        ev.preventDefault();
+        setTab(next);
+        $('#tab-' + next).focus();
+      }
+    });
+  });
+
   $('#records').addEventListener('click', function (ev) {
     var btn = ev.target.closest('button[data-act]');
     if (!btn) return;
@@ -843,6 +886,7 @@ function init() {
 
   if (!storageOK) toast('Browser storage is blocked, so entries will not be saved after refresh.');
 
+  setTab('entry');
   render();
   console.log('MoneyWise ' + BUILD + ' ready');
 }
