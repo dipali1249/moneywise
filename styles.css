@@ -444,7 +444,7 @@ input.invalid, select.invalid { border-color: var(--out); background: var(--out-
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: .86rem;
+  font-size: .8rem;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
@@ -470,6 +470,8 @@ input.invalid, select.invalid { border-color: var(--out); background: var(--out-
 .tab.is-active .tab-count { background: rgba(255, 255, 255, .22); border-color: transparent; color: #fff; }
 
 .panel { padding: 16px; }
+/* the Home panel holds the dashboard cards, so it is not a card itself */
+.panel-plain { background: none; border: 0; box-shadow: none; padding: 0; }
 .panel:focus { outline: none; }
 .panel:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .panel-note { margin: 12px 0 0; font-size: .75rem; color: var(--muted); }
@@ -498,8 +500,21 @@ input.invalid, select.invalid { border-color: var(--out); background: var(--out-
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 /* ---------- tablet / desktop ---------- */
+/* four tabs have to fit a small phone in one row */
+@media (max-width: 430px) {
+  .tabs { padding: 3px; gap: 3px; }
+  .tab { font-size: .72rem; padding: 8px 2px; gap: 3px; letter-spacing: -.01em; }
+  .tab-count { min-width: 17px; height: 17px; padding: 0 3px; font-size: .62rem; }
+}
+
+@media (max-width: 340px) {
+  .tabs { gap: 2px; padding: 2px; }
+  .tab { font-size: .66rem; gap: 2px; padding: 8px 1px; }
+}
+
 @media (min-width: 620px) {
   .wrap { padding: 18px 18px 34px; }
+  .tab { font-size: .86rem; }
   .stats { grid-template-columns: repeat(3, 1fr); }
   .stats .stat-bal { grid-column: auto; }
   .filters { grid-template-columns: 1fr 1fr 1fr; }
@@ -524,7 +539,7 @@ input.invalid, select.invalid { border-color: var(--out); background: var(--out-
   .d-chart { grid-area: chart; }
   .card { padding: 18px; }
   .panel { padding: 20px; }
-  .tabs { max-width: 620px; }
+  .tabs { max-width: 660px; }
   .stat strong { font-size: 1.6rem; }
   .big { font-size: 1.8rem; }
   .filters { grid-template-columns: 1fr 1fr 1fr 1.4fr auto; align-items: end; }

@@ -42,8 +42,9 @@ There are no secrets, keys or environment variables anywhere in this project.
 | --- | --- |
 | ![Phone view](screenshots/phone-top.png) | ![Desktop view](screenshots/desktop.png) |
 
-The bottom half of the app is split into three tabs — **Add entry**, **Money coach** and
-**History** — so the dashboard stays at the top and only one section is open at a time.
+Under the three totals the app is split into four tabs — **Home**, **Add entry**, **Money coach**
+and **History**. Home holds the goal, the alerts and the category chart; only one section is open
+at a time, so a small phone never has to scroll past a long page.
 
 ![Money coach tab](screenshots/phone-coach.png)
 
@@ -116,11 +117,11 @@ moneywise/
   Indian grouping format (`₹1,80,000` style) through `Intl.NumberFormat('en-IN')`.
 - **Dates.** Stored as `YYYY-MM-DD` and compared as whole UTC days, so the "days left" and
   "days since" figures never drift by timezone or daylight saving.
-- **Layout.** The dashboard (totals, goal, alerts, chart) is always visible; the form, the coach
-  tips and the record list live in three tabs below it. On a phone the tabs sit side by side and
-  the form is one field per row; from 960 px the dashboard becomes two columns, the entry form
-  uses two fields per row, and the tab bar stays a compact segmented control.
-  Tap targets are at least 44 px, and the layout has no horizontal scroll at 360 px.
+- **Layout.** The three totals stay on screen; everything else sits in four tabs under them —
+  **Home** (goal, alerts, chart), **Add entry**, **Money coach**, **History**. The tab bar is a
+  segmented control that fits four labels on a 360 px phone (down to 320 px) with no sideways
+  scroll. On a phone the form is one field per row; from 960 px Home becomes two columns and the
+  entry form uses two fields per row. Tap targets are at least 44 px.
 
 ---
 
@@ -128,11 +129,13 @@ moneywise/
 
 1. Open the app — it starts empty.
 2. Set the goal (target amount + date) with **Set goal** in the *Savings goal* card.
-3. Add money received (pocket money, gift) and money spent (snacks, travel) with **Add entry**.
-4. Watch the totals, chart, progress bar and alerts update after every add, edit or delete.
-5. Switch tabs: **Money coach** for tips built from your numbers, **History** for every record
-   with filters, edit and delete. Tapping **Edit** in History jumps back to the Add entry tab
-   with that record loaded.
+3. Open the **Add entry** tab and add money received (pocket money, gift) and money spent
+   (snacks, travel).
+4. Switch to **Home**: the totals, goal progress, chart and alerts update after every add, edit
+   or delete.
+5. **Money coach** gives tips built from your numbers; **History** lists every record with
+   filters, edit and delete. Tapping **Edit** in History jumps back to the Add entry tab with
+   that record loaded.
 6. Press **Load sample data** to see the app with fictional entries (₹1,800 received, ₹1,119
    spent, a ₹2,000 goal 20 days away). **Delete all data** removes everything.
 

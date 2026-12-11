@@ -4,7 +4,7 @@
 'use strict';
 
 var STORAGE_KEY = 'moneywise.v1';
-var BUILD = 'v1.1.0 · 12 Dec 2026, 00:27 IST';
+var BUILD = 'v1.2.0 · 12 Dec 2026, 00:32 IST';
 var MAX_AMOUNT = 10000000; // ₹1,00,00,000
 
 var CATEGORIES = {
@@ -498,11 +498,11 @@ function currentType() {
 
 /* ---------------- tabs ---------------- */
 
-var TABS = ['entry', 'coach', 'history'];
-var currentTab = 'entry';
+var TABS = ['home', 'entry', 'coach', 'history'];
+var currentTab = 'home';
 
 function setTab(name, focusPanel) {
-  if (TABS.indexOf(name) === -1) name = 'entry';
+  if (TABS.indexOf(name) === -1) name = 'home';
   currentTab = name;
   TABS.forEach(function (t) {
     var btn = $('#tab-' + t);
@@ -886,7 +886,7 @@ function init() {
 
   if (!storageOK) toast('Browser storage is blocked, so entries will not be saved after refresh.');
 
-  setTab('entry');
+  setTab('home');
   render();
   console.log('MoneyWise ' + BUILD + ' ready');
 }
