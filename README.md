@@ -3,7 +3,7 @@
 A single-page, offline-first web app that helps students record pocket money and expenses,
 see where their money goes, and reach a savings goal by a target date.
 
-Built for the **IAIB 2026** problem statement: *"Build a browser-based money tracker that helps
+Built for the **ATLAS** problem statement: *"Build a browser-based money tracker that helps
 students record pocket money received and expenses, understand spending categories, and make
 progress towards a savings goal with a target date."*
 
