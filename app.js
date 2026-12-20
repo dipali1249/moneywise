@@ -4,7 +4,7 @@
 'use strict';
 
 var STORAGE_KEY = 'moneywise.v1';
-var BUILD = 'v1.2.0 · 12 Dec 2026, 00:32 IST';
+var BUILD = 'v1.3.0 · 20 Dec 2026, 17:46 IST';
 var MAX_AMOUNT = 10000000; // ₹1,00,00,000
 
 var CATEGORIES = {
@@ -207,6 +207,89 @@ function daysSinceLastEntry() {
   return dayDiff(latest, todayISO());
 }
 
+/* ---------------- shared figures for alerts and tips ---------------- */
+
+function firstEntryDate() {
+  if (!state.entries.length) return null;
+  return state.entries.reduce(function (m, e) { return (!m || e.date < m) ? e.date : m; }, '');
+}
+
+function daysTracked() {
+  var f = firstEntryDate();
+  if (!f) return 0;
+  return Math.max(1, dayDiff(f, todayISO()) + 1);
+}
+
+function sumOf(list, type) {
+  return list.reduce(function (s, e) { return e.type === type ? s + e.amount : s; }, 0);
+}
+
+/* entries in the last n days, counting today */
+function recentEntries(n, type) {
+  var today = todayISO();
+  return state.entries.filter(function (e) {
+    var d = dayDiff(e.date, today);
+    return d >= 0 && d < n && (!type || e.type === type);
+  });
+}
+
+/* entries in the n days before that */
+function earlierEntries(n, type) {
+  var today = todayISO();
+  return state.entries.filter(function (e) {
+    var d = dayDiff(e.date, today);
+    return d >= n && d < 2 * n && (!type || e.type === type);
+  });
+}
+
+function averageDailySpend(n) {
+  var span = Math.min(n || 30, daysTracked() || 1);
+  return sumOf(recentEntries(span, 'out'), 'out') / span;
+}
+
+function countNoSpendDays(n) {
+  var spent = {};
+  state.entries.forEach(function (e) { if (e.type === 'out') spent[e.date] = true; });
+  var days = Math.min(n, daysTracked() || 0), count = 0;
+  for (var i = 0; i < days; i++) {
+    var d = new Date();
+    d.setDate(d.getDate() - i);
+    if (!spent[isoOf(d)]) count++;
+  }
+  return count;
+}
+
+function savingRatePerDay() {
+  if (!state.entries.length) return 0;
+  return totals().balance / daysTracked();
+}
+
+function isWeekendDay(iso) {
+  var d = parseISO(iso);
+  if (!d) return false;
+  var w = d.getUTCDay();
+  return w === 0 || w === 6;
+}
+
+function daysInMonthNow() {
+  var d = new Date();
+  return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+}
+
+/* When would the goal be reached at the saving rate seen so far? */
+function goalProjection() {
+  var g = state.goal;
+  if (!(g.target > 0) || !g.date) return null;
+  var saved = Math.max(0, totals().balance);
+  if (saved >= g.target) return null;
+  var rate = savingRatePerDay();
+  if (rate <= 0.5) return { rate: rate, etaISO: null };
+  var daysNeeded = Math.ceil((g.target - saved) / rate);
+  var eta = new Date();
+  eta.setDate(eta.getDate() + daysNeeded);
+  return { rate: rate, daysNeeded: daysNeeded, etaISO: isoOf(eta), lateBy: dayDiff(g.date, isoOf(eta)) };
+}
+
 /* ---------------- rendering ---------------- */
 
 function render() {
@@ -215,6 +298,7 @@ function render() {
   renderGoal(t);
   renderAlerts(t);
   renderChart();
+  renderCoachStats();
   renderTips(t);
   renderHistory();
 }
@@ -267,83 +351,127 @@ function renderGoal(t) {
 }
 
 function renderAlerts(t) {
-  var out = [];
   var g = state.goal;
   var saved = Math.max(0, t.balance);
+  var list = [];
+  function add(p, tone, ico, text) { list.push({ p: p, tone: tone, ico: ico, text: text }); }
 
-  /* 1. Date-based goal alert (required: uses dates) */
+  /* 1. Spent more than received */
+  if (t.balance < 0) {
+    add(1, 'warn', '!', 'You have spent ' + money(-t.balance) + ' more than you received. Check that all pocket money is recorded, then plan a few no-spend days.');
+  }
+
+  /* 2. Monthly budget: over, heading over, or how much is left */
+  if (state.budget > 0) {
+    var spent = monthSpent();
+    var used = Math.round((spent / state.budget) * 100);
+    var dayOfMonth = new Date().getDate();
+    var projected = dayOfMonth > 0 ? (spent / dayOfMonth) * daysInMonthNow() : 0;
+    if (spent > state.budget) {
+      add(2, 'warn', '!', 'Over budget: ' + money(spent) + ' spent against a ' + money(state.budget) + ' monthly budget (' + used + '%).');
+    } else if (projected > state.budget * 1.05 && dayOfMonth >= 5) {
+      add(3, 'warn', '!', 'At this month\'s pace you will spend about ' + money(Math.round(projected)) + ' — ' + money(Math.round(projected - state.budget)) + ' over your ' + money(state.budget) + ' budget.');
+    } else if (used >= 80) {
+      add(3, 'warn', '!', used + '% of the monthly budget used. ' + money(state.budget - spent) + ' left for the rest of this month.');
+    } else {
+      add(14, 'good', '✓', money(state.budget - spent) + ' left in this month\'s budget (' + used + '% used).');
+    }
+  }
+
+  /* 3. Goal: reached, late, last day, daily amount, or off-pace */
   if (g.target > 0 && g.date) {
     var days = dayDiff(todayISO(), g.date);
     var remaining = Math.max(0, g.target - saved);
     if (saved >= g.target) {
-      out.push({ tone: 'good', ico: '✓', text: 'Goal reached: you have ' + money(saved) + ', which covers your ' + money(g.target) + ' target.' });
+      add(9, 'good', '✓', 'Goal reached: ' + money(saved) + ' covers your ' + money(g.target) + ' target.');
     } else if (days < 0) {
-      out.push({ tone: 'warn', ico: '!', text: 'Your goal date (' + prettyDate(g.date) + ') passed ' + plural(-days, 'day') + ' ago and ' + money(remaining) + ' is still needed. Set a new target date.' });
+      add(2, 'warn', '!', 'Your goal date (' + prettyDate(g.date) + ') passed ' + plural(-days, 'day') + ' ago and ' + money(remaining) + ' is still needed. Set a new target date.');
     } else if (days === 0) {
-      out.push({ tone: 'warn', ico: '!', text: money(remaining) + ' still needed and today is the last day of your goal.' });
+      add(2, 'warn', '!', money(remaining) + ' still needed and today is the last day of your goal.');
     } else {
       var perDay = Math.ceil(remaining / days);
-      out.push({
-        tone: days <= 7 ? 'warn' : 'info',
-        ico: '₹',
-        text: 'Save ' + money(perDay) + ' a day to reach ' + money(g.target) + ' in ' + plural(days, 'day') + '.'
-      });
+      add(6, days <= 7 ? 'warn' : 'info', '₹', 'Save ' + money(perDay) + ' a day to reach ' + money(g.target) + ' in ' + plural(days, 'day') + '.');
+      var proj = goalProjection();
+      if (proj && proj.etaISO && proj.lateBy > 2) {
+        add(5, 'warn', '!', 'At the rate you have saved so far (' + money(Math.round(proj.rate)) + ' a day) you would reach the goal around ' + prettyDate(proj.etaISO) + ', ' + plural(proj.lateBy, 'day') + ' after your target date.');
+      }
     }
-  } else if (g.target > 0 && !g.date) {
-    out.push({ tone: 'info', ico: 'i', text: 'Add a target date to your goal so MoneyWise can work out the daily amount you need to save.' });
+  } else if (g.target > 0) {
+    add(11, 'info', 'i', 'Add a target date to your goal so MoneyWise can work out the daily amount you need to save.');
   } else {
-    out.push({ tone: 'info', ico: 'i', text: 'No savings goal yet. Set a target amount and a date to track your progress.' });
+    add(11, 'info', 'i', 'No savings goal yet. Set a target amount and a date to track your progress.');
   }
 
-  /* 2. Category share alert (required: calculated from recorded expenses) */
+  /* 4. This week against the week before */
+  var weekOut = sumOf(recentEntries(7, 'out'), 'out');
+  var lastWeekOut = sumOf(earlierEntries(7, 'out'), 'out');
+  if (lastWeekOut >= 100) {
+    var change = Math.round(((weekOut - lastWeekOut) / lastWeekOut) * 100);
+    if (change >= 200) {
+      var times = (weekOut / lastWeekOut).toFixed(1);
+      add(7, 'warn', '!', 'You spent ' + money(weekOut) + ' in the last 7 days — about ' + times + ' times the ' + money(lastWeekOut) + ' of the 7 days before.');
+    } else if (change >= 25) {
+      add(7, 'warn', '!', 'You spent ' + money(weekOut) + ' in the last 7 days — ' + change + '% more than the 7 days before (' + money(lastWeekOut) + ').');
+    } else if (change <= -25) {
+      add(7, 'good', '✓', 'Spending is down ' + Math.abs(change) + '% on last week (' + money(weekOut) + ' against ' + money(lastWeekOut) + ').');
+    }
+  }
+
+  /* 5. This week's money in against money out */
+  var weekIn = sumOf(recentEntries(7, 'in'), 'in');
+  if (weekIn > 0 && weekOut > weekIn) {
+    add(8, 'warn', '!', 'This week you received ' + money(weekIn) + ' and spent ' + money(weekOut) + ' — ' + money(weekOut - weekIn) + ' more out than in.');
+  }
+
+  /* 6. Biggest single expense in the last two weeks */
+  var fortnight = recentEntries(14, 'out');
+  var fortnightTotal = sumOf(fortnight, 'out');
+  if (fortnight.length && fortnightTotal > 0) {
+    var big = fortnight.reduce(function (a, b) { return b.amount > a.amount ? b : a; }, fortnight[0]);
+    var share14 = Math.round((big.amount / fortnightTotal) * 100);
+    if (big.amount >= 100 && share14 >= 20) {
+      add(8, share14 >= 35 ? 'warn' : 'info', '!', 'Your biggest recent expense was ' + money(big.amount) + ' on ' + big.category + ' (' + prettyDate(big.date) + ') — ' + share14 + '% of the last two weeks.');
+    }
+  }
+
+  /* 7. Category share */
   var cats = categoryTotals();
   if (cats.length && t.out > 0) {
     var top = cats[0];
     var share = Math.round((top.amount / t.out) * 100);
-    out.push({
-      tone: share >= 40 ? 'warn' : 'info',
-      ico: '%',
-      text: top.name + ' is ' + share + '% of your spending (' + money(top.amount) + ' of ' + money(t.out) + ').'
-    });
-    if (cats[1] && cats[1].amount > 0) {
-      var second = Math.round((cats[1].amount / t.out) * 100);
-      if (second >= 20) {
-        out.push({ tone: 'info', ico: '%', text: 'Next is ' + cats[1].name + ' at ' + second + '% of your spending.' });
-      }
+    add(9, share >= 40 ? 'warn' : 'info', '%', top.name + ' is ' + share + '% of your spending (' + money(top.amount) + ' of ' + money(t.out) + ').');
+    list[list.length - 1].keep = true; // required signal: survives the 6-alert cap
+    var secondShare = cats[1] ? Math.round((cats[1].amount / t.out) * 100) : 0;
+    if (secondShare >= 20) {
+      add(12, 'info', '%', 'Next is ' + cats[1].name + ' at ' + secondShare + '% of your spending.');
     }
   }
 
-  /* 3. Monthly budget alert (bonus feature) */
-  if (state.budget > 0) {
-    var spent = monthSpent();
-    var used = Math.round((spent / state.budget) * 100);
-    if (spent > state.budget) {
-      out.push({ tone: 'warn', ico: '!', text: 'Over budget: you have spent ' + money(spent) + ' of your ' + money(state.budget) + ' monthly budget (' + used + '%).' });
-    } else if (used >= 80) {
-      out.push({ tone: 'warn', ico: '!', text: used + '% of your monthly budget used. Only ' + money(state.budget - spent) + ' left for the rest of this month.' });
-    } else {
-      out.push({ tone: 'good', ico: '✓', text: money(state.budget - spent) + ' left in this month\'s budget (' + used + '% used).' });
-    }
-  }
-
-  /* 4. Inactivity alert (uses dates) */
+  /* 8. Activity, streaks and first use */
   var gap = daysSinceLastEntry();
   if (gap === null) {
-    out.push({ tone: 'info', ico: 'i', text: 'No entries yet. Add the money you received and what you spent to get started.' });
+    add(5, 'info', 'i', 'No entries yet. Add the money you received and what you spent to get started.');
   } else if (gap >= 5) {
-    out.push({ tone: 'warn', ico: '!', text: 'No entries for ' + plural(gap, 'day') + '. Your balance may be out of date — add anything you spent.' });
+    add(6, 'warn', '!', 'No entries for ' + plural(gap, 'day') + '. Your balance may be out of date — add anything you spent.');
   }
-
-  /* 5. No-spend streak (bonus feature) */
   var streak = noSpendStreak();
   if (streak >= 2) {
-    out.push({ tone: 'good', ico: '★', text: 'No-spend streak: ' + plural(streak, 'day') + ' without spending.' });
+    add(13, 'good', '★', 'No-spend streak: ' + plural(streak, 'day') + ' without spending.');
   }
 
-  $('#alerts').innerHTML = out.map(function (a) {
+  list.sort(function (a, b) { return a.p - b.p; });
+  var shown = list.slice(0, 6);
+  var must = list.filter(function (a) { return a.keep; })[0];
+  if (must && shown.indexOf(must) === -1) {
+    shown = shown.slice(0, 5).concat([must]).sort(function (a, b) { return a.p - b.p; });
+  }
+
+  $('#alerts').innerHTML = shown.map(function (a) {
     return '<li class="alert ' + a.tone + '"><span class="ico" aria-hidden="true">' + esc(a.ico) +
       '</span><span>' + esc(a.text) + '</span></li>';
-  }).join('');
+  }).join('') + (list.length > shown.length
+    ? '<li class="alert-note">' + (list.length - shown.length) + ' more signal' + (list.length - shown.length > 1 ? 's' : '') + ' — see the Money coach tab.</li>'
+    : '');
 }
 
 function renderChart() {
@@ -372,53 +500,143 @@ function renderChart() {
   }).join('');
 }
 
+function renderCoachStats() {
+  var has = state.entries.length > 0;
+  var span = Math.min(30, daysTracked() || 1);
+  var avg = has ? averageDailySpend(30) : 0;
+  var zero = has ? countNoSpendDays(30) : 0;
+  var rate = has ? savingRatePerDay() : 0;
+
+  var items = [
+    { label: 'Spent per day', value: has ? money(Math.round(avg)) : '—', note: has ? 'last ' + plural(span, 'day') : 'no entries yet' },
+    { label: 'No-spend days', value: has ? String(zero) : '—', note: has ? 'last ' + plural(span, 'day') : 'no entries yet' },
+    { label: 'Net saved per day', value: has ? money(Math.round(rate)) : '—', note: has ? 'since your first entry' : 'no entries yet' }
+  ];
+
+  $('#coachStats').innerHTML = items.map(function (it) {
+    return '<div class="coach-stat"><span class="coach-label">' + esc(it.label) + '</span>' +
+      '<strong>' + esc(it.value) + '</strong>' +
+      '<span class="coach-note">' + esc(it.note) + '</span></div>';
+  }).join('');
+}
+
 function renderTips(t) {
   var tips = [];
-  var cats = categoryTotals();
   var g = state.goal;
   var saved = Math.max(0, t.balance);
+  var avg = averageDailySpend(30);
+  var cats = categoryTotals();
+  var daysLeft = g.date ? dayDiff(todayISO(), g.date) : 0;
+  var remaining = Math.max(0, g.target - saved);
+  var perDay = (g.target > 0 && daysLeft > 0) ? Math.ceil(remaining / daysLeft) : 0;
 
+  if (!state.entries.length) {
+    tips.push('Start by logging the money you receive and everything you spend — even ₹20 snacks. Three or four days is enough to see a pattern.');
+  }
+
+  /* 1. What the goal needs each day, against what is actually being spent */
+  if (perDay > 0) {
+    if (avg > 0 && perDay > avg * 1.5) {
+      tips.push('Your goal needs ' + money(perDay) + ' a day, more than the ' + money(Math.round(avg)) + ' a day you spend in total. Move the target date, lower the amount, or count the money you receive as savings first.');
+    } else if (avg > 0) {
+      tips.push('Your goal needs ' + money(perDay) + ' a day and you are spending about ' + money(Math.round(avg)) + ' a day. Move the ' + money(perDay) + ' aside first; the rest is yours to spend.');
+    } else {
+      tips.push('Put ' + money(perDay) + ' aside first each day, before you spend anything else.');
+    }
+  }
+
+  /* 2. The biggest category, turned into a concrete cut */
   if (cats.length && t.out > 0) {
     var top = cats[0];
-    var share = Math.round((top.amount / t.out) * 100);
-    if (share >= 30) {
-      tips.push('“' + top.name + '” is your biggest expense at ' + share + '%. Cutting it by a third would save about ' + money(Math.round(top.amount / 3)) + '.');
-    }
-  }
-
-  if (g.target > 0) {
-    var remaining = Math.max(0, g.target - saved);
-    if (remaining > 0) {
-      var days = g.date ? dayDiff(todayISO(), g.date) : 0;
-      if (days > 0) {
-        tips.push('Put ' + money(Math.ceil(remaining / days)) + ' aside first each day, before you spend anything else.');
-      } else {
-        tips.push(money(remaining) + ' left to reach your goal — set a target date to turn that into a daily amount.');
+    var pct = Math.round((top.amount / t.out) * 100);
+    if (pct >= 25) {
+      var half = Math.round(top.amount / 2);
+      var line = '“' + top.name + '” is ' + pct + '% of your spending. Halving it would free ' + money(half);
+      if (perDay > 0) {
+        line += ' — ' + plural(Math.max(1, Math.round(half / perDay)), 'day') + ' of your daily saving target';
       }
-    } else {
-      tips.push('You have met your goal. Keep the balance untouched and set the next target.');
+      tips.push(line + '.');
     }
   }
 
-  var week = last7Spent();
-  if (week === 0 && state.entries.length) {
-    tips.push('Nothing spent in the last 7 days. That is ' + plural(noSpendStreak(), 'day') + ' of no-spend.');
-  } else if (week > 0) {
-    tips.push('You spent ' + money(week) + ' in the last 7 days — about ' + money(Math.round(week / 7)) + ' a day.');
+  /* 3. Where the current saving rate lands */
+  var proj = goalProjection();
+  if (proj && proj.etaISO) {
+    if (proj.lateBy > 0 && perDay > 0) {
+      tips.push('At your current rate of ' + money(Math.round(proj.rate)) + ' a day you would finish around ' + prettyDate(proj.etaISO) + ', ' + plural(proj.lateBy, 'day') + ' late. Saving ' + money(Math.max(1, perDay - Math.round(proj.rate))) + ' a day more closes the gap.');
+    } else if (proj.lateBy <= 0) {
+      tips.push('At your current rate of ' + money(Math.round(proj.rate)) + ' a day you are on course to finish around ' + prettyDate(proj.etaISO) + ' — before your target date.');
+    }
   }
 
+  /* 4. Weekend pattern */
+  var windowDays = Math.min(28, daysTracked() || 0);
+  if (windowDays >= 10) {
+    var weekendDays = 0;
+    for (var i = 0; i < windowDays; i++) {
+      var d0 = new Date();
+      d0.setDate(d0.getDate() - i);
+      if (isWeekendDay(isoOf(d0))) weekendDays++;
+    }
+    var weekdayDays = windowDays - weekendDays;
+    var recent = recentEntries(windowDays, 'out');
+    if (weekendDays >= 2 && weekdayDays >= 2 && recent.length >= 4) {
+      var wkAvg = sumOf(recent.filter(function (e) { return isWeekendDay(e.date); }), 'out') / weekendDays;
+      var wdAvg = sumOf(recent.filter(function (e) { return !isWeekendDay(e.date); }), 'out') / weekdayDays;
+      if (wkAvg > wdAvg * 1.5 && wkAvg >= 50) {
+        tips.push('Weekends cost you about ' + money(Math.round(wkAvg)) + ' a day against ' + money(Math.round(wdAvg)) + ' on weekdays. One cheaper weekend plan would save about ' + money(Math.round(wkAvg - wdAvg)) + '.');
+      }
+    }
+  }
+
+  /* 5. Round-up saving */
+  var roundUp = state.entries.reduce(function (s, e) {
+    return e.type === 'out' ? s + (Math.ceil(e.amount / 10) * 10 - e.amount) : s;
+  }, 0);
+  if (roundUp >= 10) {
+    tips.push('Rounding every expense up to the next ₹10 and keeping the change would have set aside ' + money(Math.round(roundUp)) + ' so far.');
+  }
+
+  /* 6. A purchase that keeps coming back */
+  var notes = {};
+  recentEntries(30).forEach(function (e) {
+    if (e.type !== 'out') return;
+    var key = e.note.trim().toLowerCase();
+    if (key.length < 3) return;
+    notes[key] = notes[key] || { count: 0, total: 0, label: e.note.trim() };
+    notes[key].count++;
+    notes[key].total += e.amount;
+  });
+  var repeat = Object.keys(notes).map(function (k) { return notes[k]; })
+    .sort(function (a, b) { return b.count - a.count; })[0];
+  if (repeat && repeat.count >= 3) {
+    tips.push('You logged “' + repeat.label + '” ' + repeat.count + ' times in the last 30 days — ' + money(repeat.total) + ' in all. Give it a weekly limit instead of buying it on impulse.');
+  }
+
+  /* 7. Budget, spread over the days that are left */
   if (state.budget > 0) {
-    var left = state.budget - monthSpent();
-    tips.push(left > 0
-      ? 'This month you can still spend ' + money(left) + ' and stay inside your budget.'
-      : 'You are ' + money(-left) + ' over this month\'s budget. Try a no-spend day to recover.');
+    var leftBudget = state.budget - monthSpent();
+    var daysLeftMonth = daysInMonthNow() - new Date().getDate() + 1;
+    if (leftBudget > 0) {
+      tips.push(money(leftBudget) + ' left in this month\'s budget — about ' + money(Math.round(leftBudget / daysLeftMonth)) + ' a day for the last ' + plural(daysLeftMonth, 'day') + '.');
+    } else {
+      tips.push('You are ' + money(-leftBudget) + ' over this month\'s budget. Two or three no-spend days would bring it back.');
+    }
   } else {
-    tips.push('Set a monthly spending budget above to get a warning before you overspend.');
+    tips.push('Set a monthly budget in the goal card and the app will warn you before you overspend.');
   }
 
-  tips.push('Record every expense on the day it happens — small snacks add up faster than they feel.');
+  /* 8. No-spend days */
+  var zeroDays = countNoSpendDays(30);
+  if (zeroDays >= 3 && avg > 0) {
+    tips.push('You had ' + plural(zeroDays, 'no-spend day') + ' in the last 30. Two more each week would free about ' + money(Math.round(avg * 8)) + ' a month.');
+  }
 
-  $('#tips').innerHTML = tips.slice(0, 4).map(function (text, i) {
+  if (!g.target) {
+    tips.push('Set a goal with a target amount and a date — then every tip here is measured against it.');
+  }
+
+  $('#tips').innerHTML = tips.slice(0, 5).map(function (text, i) {
     return '<li class="tip"><span class="ico" aria-hidden="true">' + (i + 1) + '</span><span>' + esc(text) + '</span></li>';
   }).join('');
 }

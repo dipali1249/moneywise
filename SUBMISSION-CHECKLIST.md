@@ -26,10 +26,10 @@ Do not put passwords, API keys or tokens in the repository. This app has none.
 | **F3** Edit and delete | `app.js:601` `startEdit` · `app.js:623` `deleteEntry` | Edit an amount and watch every total, the chart, the bar and the alerts move at once; delete and watch them move back |
 | **F4** Filter or search | `app.js:426` `filteredEntries` · `app.js:685` `applyFilters` | Open the **History** tab, then pick a category, set a date range, or type in Search; the count and totals line updates |
 | **F5** Goal and dashboard | `app.js:232` `renderGoal` · `app.js:349` `renderChart` · goal form in `index.html` | Three totals on every screen; the **Home** tab shows the category chart, the progress bar with % and "₹X to go" |
-| **F6** Smart alerts | `app.js:269` `renderAlerts` | "Save ₹66 a day to reach ₹2,000 in 20 days." and "Books & stationery is 40% of your spending." — both change when the data changes; the first one uses dates |
+| **F6** Smart alerts | `app.js` `renderAlerts` | Twelve ranked signals — "Save ₹66 a day to reach ₹2,000 in 20 days.", "Books & stationery is 40% of your spending.", "You spent ₹999 in the last 7 days — about 8.3 times the ₹120 of the 7 days before.", "At this month's pace you will spend about ₹1,734 — ₹534 over your budget." They all change as entries change, and four of them use dates |
 
-Bonus: monthly budget alert, no-spend streak, goal-reached state, money-coach tips, JSON
-backup/restore, dark mode.
+Bonus: monthly budget alert with a pace projection, no-spend streak, goal-reached state, the
+money coach (three figures plus up to five tips), JSON backup/restore, dark mode.
 
 ---
 

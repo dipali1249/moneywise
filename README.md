@@ -62,20 +62,31 @@ Full-length captures: [`screenshots/phone-full.png`](screenshots/phone-full.png)
 | **F3** | Edit and delete | Each row has **Edit** (loads the record into the form, button becomes *Save changes*) and **Delete** (asks for confirmation). Totals, chart, progress bar, alerts and tips are recalculated and redrawn on the same tick. |
 | **F4** | Filter or search | Filter by category, by a *from*–*to* date range, and a free-text search over the note and category. A summary line shows how many records are shown and their in/out/net totals. **Clear** resets all filters. |
 | **F5** | Goal and dashboard | Set a target amount and target date (plus an optional monthly budget). The dashboard shows money received, money spent and current balance, a category chart, and a progress bar with the percentage and the amount still to go. |
-| **F6** | Smart alerts | At least two messages that change with the data, at least one date-based. See the table below. |
+| **F6** | Smart alerts | Twelve ranked rules over the recorded data, six shown at a time, four of them date-based. See the table below. |
 
 ### What the alerts say
 
-1. **Date-based savings alert** — `Save ₹66 a day to reach ₹2,000 in 20 days.`
-   Formula: `ceil((target − balance) / days remaining)`. Handles the last day, a passed goal
-   date, a reached goal, and a goal with no date.
-2. **Category share alert** — `Books & stationery is 40% of your spending (₹450 of ₹1,119).`
-   Formula: `category spend ÷ total spend`, from the recorded expenses. A second line appears
-   for the next-largest category when it is 20% or more.
-3. **Budget alert** (bonus) — how much of this month's budget is used and what is left, or how
-   far over budget the user is.
-4. **Inactivity alert** — `No entries for 6 days…` when the latest record is 5 or more days old.
-5. **No-spend streak** (bonus) — consecutive days with no expenses, counted back from today.
+The alert card is a ranked list — the most urgent signal first, six shown, with a
+"*N* more signals" line when there are more. Every message is computed from the entries the
+student has recorded; nothing is sent anywhere.
+
+| # | Signal | Example | Rule |
+| --- | --- | --- | --- |
+| 1 | Spent more than received | `You have spent ₹350 more than you received.` | `balance < 0` |
+| 2 | Over the monthly budget | `Over budget: ₹1,361 spent against a ₹800 monthly budget (170%).` | `monthSpent > budget` |
+| 3 | Budget heading over | `At this month's pace you will spend about ₹1,734 — ₹534 over your ₹1,200 budget.` | `(monthSpent ÷ day of month) × days in month > budget × 1.05` |
+| 4 | Goal reached / late / last day | `Your goal date (17 Dec 2026) passed 3 days ago and ₹350 is still needed.` | compares the target date with today |
+| 5 | Goal off pace | `At the rate you have saved so far (₹22 a day) you would reach the goal around 07 Apr 2027, 98 days after your target date.` | projects `balance ÷ days tracked` forward; shown when more than 2 days late |
+| 6 | Daily saving amount | `Save ₹66 a day to reach ₹2,000 in 20 days.` | `ceil((target − balance) ÷ days left)` |
+| 7 | Week on week | `You spent ₹999 in the last 7 days — about 8.3 times the ₹120 of the 7 days before.` | last 7 days against the 7 before, shown at ±25% |
+| 8 | Week in against week out | `This week you received ₹300 and spent ₹999 — ₹699 more out than in.` | last 7 days |
+| 9 | Biggest single expense | `Your biggest recent expense was ₹450 on Books & stationery (16 Dec 2026) — 40% of the last two weeks.` | largest expense in 14 days when it is ≥₹100 and ≥20% of that window |
+| 10 | Category share | `Books & stationery is 40% of your spending (₹450 of ₹1,119).` | `category ÷ total spent`; a second line for the next category at ≥20% |
+| 11 | Inactivity | `No entries for 6 days. Your balance may be out of date.` | latest entry 5 or more days old |
+| 12 | No-spend streak | `No-spend streak: 4 days without spending.` | consecutive days with no expenses |
+
+Signals 4, 6, 7 and 11 use dates, so the card always has a date-based message. The category-share
+alert is a required signal, so it is never pushed out by the six-alert limit.
 
 ---
 
@@ -85,10 +96,13 @@ Full-length captures: [`screenshots/phone-full.png`](screenshots/phone-full.png)
 - **No-spend streak** counter and alert.
 - **Savings milestones** — the progress bar turns green at 100%, and the goal card switches to
   a "goal reached" message.
-- **Money coach** — four short, rule-based tips built from the student's own numbers (biggest
-  category and what cutting a third would save, the daily amount to put aside first, last 7
-  days of spending, budget left). No AI service is called; the tips are plain rules over the
-  local data, and the card says "Rule-based tips".
+- **Money coach** — three quick figures (spent per day, no-spend days, net saved per day) and
+  up to five tips built from the student's own numbers: the daily amount the goal needs against
+  what is actually being spent, the biggest category turned into a rupee cut, where the current
+  saving rate lands against the target date, the weekend-versus-weekday pattern, a round-up
+  saving estimate, a purchase that keeps repeating, the budget spread over the days left, and
+  the effect of two more no-spend days a week. No AI service is called; the tips are plain
+  rules over the local data, and the card says "Rule-based tips".
 - **Extras** — export a JSON backup, import it back, "Load sample data" for quick testing,
   light and dark themes that follow the device setting, and full keyboard/screen-reader labels.
 
@@ -160,7 +174,7 @@ financial details.
 ## Testing done
 
 Automated browser tests ran against the real page at a 360×800 phone viewport and a 1280×900
-desktop viewport, covering 40 checks:
+desktop viewport, covering 83 checks:
 
 - totals, balance and percentage maths against a known set of entries;
 - validation: blank amount, negative amount, future date, invalid category;
@@ -168,6 +182,9 @@ desktop viewport, covering 40 checks:
 - category filter, date-range filter, text search and clear;
 - goal form: hidden until opened, saved percentage, past date rejected;
 - type toggle switching the category list, on touch events;
+- every alert rule and every coach tip fired on purpose-built data (overspend, budget pace,
+  off-pace goal, week-on-week jump, biggest expense, repeated purchase, round-up, no-spend days);
+- the six-alert cap keeps the category-share signal and shows the "+N more" line;
 - no console errors, no horizontal overflow at 360 px.
 
 ---

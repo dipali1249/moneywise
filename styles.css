@@ -476,6 +476,26 @@ input.invalid, select.invalid { border-color: var(--out); background: var(--out-
 .panel:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .panel-note { margin: 12px 0 0; font-size: .75rem; color: var(--muted); }
 
+/* money coach figures */
+.coach-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+.coach-stat {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 9px 10px;
+  min-width: 0;
+}
+.coach-label { display: block; font-size: .66rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.coach-stat strong { display: block; font-size: 1.02rem; margin-top: 2px; overflow-wrap: anywhere; }
+.coach-note { display: block; font-size: .64rem; color: var(--muted); }
+
+.alert-note {
+  list-style: none;
+  font-size: .76rem;
+  color: var(--muted);
+  padding: 4px 2px 0;
+}
+
 /* ---------- footer + toast ---------- */
 .foot { max-width: 1120px; margin: 0 auto; padding: 6px 16px 26px; color: var(--muted); font-size: .74rem; text-align: center; }
 .foot p { margin: 4px 0; }
