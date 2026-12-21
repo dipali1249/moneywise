@@ -10,30 +10,6 @@ progress towards a savings goal with a target date."*
 No login. No server. No build step. All data stays in the browser (`localStorage`).
 
 ---
-
-## Quick start
-
-**Open it locally**
-
-1. Download or clone this folder.
-2. Double-click `index.html` (or open it in any modern browser).
-
-**Run it from a local server** (optional, useful on a phone in the same Wi-Fi)
-
-```bash
-cd moneywise
-python3 -m http.server 8000
-# then open http://localhost:8000
-```
-
-**Publish it free (live link for submission)**
-
-- **GitHub Pages** — push this folder to a public repository → *Settings → Pages → Source: Deploy from a branch → `main` / `root`* → your app is at `https://<username>.github.io/<repo>/`.
-- **Netlify Drop** — drag this folder onto <https://app.netlify.com/drop>. You get a public URL in seconds.
-- **Vercel / Cloudflare Pages** — import the repository, framework preset "Other", no build command, output directory `/`.
-
-There are no secrets, keys or environment variables anywhere in this project.
-
 ---
 
 ## Screenshots
